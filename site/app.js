@@ -2,7 +2,8 @@
 // Everything stays in the browser. All text from logs is shown with textContent, never as HTML.
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const $ = (s) => document.querySelector(s);
-let site = null, py = null;
+let site = null, cfg = null, py = null;
+const LAB = "the lab attack logs";
 
 function status(text, error = false) {
   $("#status").textContent = text;
@@ -26,7 +27,7 @@ const day = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " 
 
 async function showModel() {
   site = await get("files.json");
-  const cfg = await get("repo/site-config.json");
+  cfg = await get("repo/site-config.json");
   const m = await get(`repo/${cfg.model_dir}/manifest.json`);
   const t = m.training || {}, q = m.quality || {};
   const rows = [["Model", m.model_version], ["Pinned manifest SHA-256", cfg.sha.slice(0, 16) + "…"],
@@ -36,12 +37,36 @@ async function showModel() {
   const d = $("#deployable");
   d.replaceChildren(el("span", { className: "badge " + (q.deployable ? "ok" : "medium"), textContent: q.deployable ? "Deployable by the project's checks" : "Not deployable by the project's checks" }));
   if (!q.deployable) d.append(el("ul", { className: "why" }, ...(q.not_deployable_because || []).map((x) => el("li", { textContent: x }))));
+  showProgress(q, cfg.thresholds);
   if (site.repo) {
     const u = `https://github.com/${site.repo}`;
     $("#footer").replaceChildren("Deployed from ", el("a", { href: u, textContent: site.repo }),
       site.commit ? ` (commit ${site.commit})` : "", " by the ", el("a", { href: `${u}/actions/workflows/deploy-lab-model.yml`, textContent: "deploy lab model" }),
       " workflow. How the model was made and its limits: ", el("a", { href: `${u}/blob/main/LAB_MODEL.md`, textContent: "LAB_MODEL.md" }), ".");
   }
+}
+
+function showProgress(q, t) {
+  if (!t) return;
+  const f = q.false_alarms_later || {};
+  const measured = typeof f.pooled === "number";
+  const pct = (x) => (x * 100).toFixed(2) + "%";
+  const rows = [
+    ["Normal one-minute windows", (q.benign ?? 0).toLocaleString("en"), t.min_windows.toLocaleString("en") + "+", (q.benign ?? 0) >= t.min_windows],
+    ["Active days", q.active_days ?? 0, t.min_days + "+", (q.active_days ?? 0) >= t.min_days],
+    ["Weekdays seen", q.weekdays ?? 0, String(t.weekdays), (q.weekdays ?? 0) >= t.weekdays],
+    ["False alarms on the last 30%", measured ? pct(f.pooled) : `not measured (needs ${t.min_split}+ windows)`, "at most " + pct(t.max_false),
+      measured && f.pooled <= t.max_false],
+  ];
+  if (measured) rows.push(["Clock and identity checks", `${q.clock_stable ? "pass" : "fail"} / ${q.identity_stable ? "pass" : "fail"}`, "pass / pass",
+    !!(q.clock_stable && q.identity_stable)]);
+  $("#progress-rows").replaceChildren(...rows.map(([k, now, need, ok]) => el("tr", {}, el("td", { textContent: k }),
+    el("td", { className: "num", textContent: String(now) }), el("td", { className: "num", textContent: need }),
+    el("td", { className: "state " + (ok ? "met" : "todo"), textContent: ok ? "met" : "not yet" }))));
+  $("#progress-note").textContent = q.deployable ? "Every check passed on real traffic from this account." :
+    "These numbers come from the normal activity in lab_logs/normal. Each push of more normal logs retrains the model on GitHub and updates this page. " +
+    "The badge turns green only when every check passes.";
+  $("#progress").hidden = false;
 }
 
 async function python() {
@@ -104,7 +129,7 @@ function render(r, label) {
     el("td", { className: "reasons" }, ...w.reasons.flatMap((x, i) => (i ? [el("br"), x.replace(/^RULE /, "")] : [x.replace(/^RULE /, "")]))))));
   $("#none").hidden = r.flagged_windows.length > 0;
   $("#ci").hidden = true;
-  if (label === "the lab logs") {
+  if (label === LAB) {
     get("lab-report.json").then((c) => {
       const same = c.windows_scored === r.windows_scored && c.flagged === r.flagged && c.alerts_sent === r.alerts_sent;
       $("#ci").textContent = `The deploy workflow scored the same logs on GitHub Actions${site.commit ? " (commit " + site.commit + ")" : ""}: ` +
@@ -114,7 +139,7 @@ function render(r, label) {
   }
 }
 
-$("#lab").addEventListener("click", () => run("the lab logs", async () => "/repo/lab_logs"));
+$("#lab").addEventListener("click", () => run(LAB, async () => "/repo/" + cfg.logs_dir));
 $("#pick").addEventListener("change", (ev) => {
   const files = [...ev.target.files];
   ev.target.value = "";

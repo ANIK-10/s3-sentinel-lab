@@ -559,7 +559,7 @@
   "python": "3.13.2",
   "recipe": "universal",
   "sklearn": "1.9.1",
-  "source": "lab_logs/ML_Normal_Validation.json",
+  "source": "lab_logs/normal",
   "windows": 45
  }
 }

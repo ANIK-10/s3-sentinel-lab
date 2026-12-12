@@ -51,6 +51,12 @@
   .muted { color: var(--muted); }
   footer { color: var(--muted); font-size: 13px; }
   footer a, .card a { color: var(--accent); }
+  .progress { margin-top: 14px; }
+  .progress h3 { font-size: 14px; margin: 0 0 6px; }
+  .progress table { max-width: 640px; }
+  .progress td.state { white-space: nowrap; font-weight: 600; }
+  .met { color: var(--ok-ink); }
+  .todo { color: var(--med-ink); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -65,16 +71,23 @@
     <h2 id="model-h">Deployed model</h2>
     <dl class="kv grid" id="model"><div><dt>Loading</dt><dd>…</dd></div></dl>
     <div id="deployable"></div>
+    <div class="progress" id="progress" hidden>
+      <h3>Progress toward deployable</h3>
+      <div class="scroll"><table><thead><tr><th scope="col">Check</th><th scope="col">Now</th><th scope="col">Needed</th><th scope="col">State</th></tr></thead>
+        <tbody id="progress-rows"></tbody></table></div>
+      <p class="muted" id="progress-note"></p>
+    </div>
   </section>
 
   <section class="card" aria-labelledby="score-h">
     <h2 id="score-h">Score CloudTrail logs</h2>
     <div class="actions">
-      <button class="primary" id="lab">Score the lab logs</button>
+      <button class="primary" id="lab">Score the lab attack logs</button>
       <label class="file" id="pick-label">Choose CloudTrail files…
         <input type="file" id="pick" multiple accept=".json,.jsonl,.ndjson,.gz,.log,.txt,application/json,application/gzip"></label>
     </div>
     <div id="status" role="status" aria-live="polite">Python loads on first use (about 15 MB from the Pyodide CDN), then everything runs on this computer.</div>
+    <p class="muted">The Lambda scores one active minute at a time: in a browser that is about a quarter of a second each, so a busy day of logs takes several minutes.</p>
   </section>
 
   <section class="card" id="results" hidden aria-labelledby="results-h">

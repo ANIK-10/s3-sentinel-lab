@@ -10,4 +10,4 @@ Alert thresholds: 14 out-of-sample windows: too few to calibrate, universal thre
 
 Attacks caught on real traffic: unknown. The logs contain none that are labelled.
 
-EXPECTED_MANIFEST_SHA256: `7b1d934ed75a0458b0e60828341c814d0b781b9544e819ff70483598ec65e88c`
+EXPECTED_MANIFEST_SHA256: `beed1bc66a52d9c5fa7448a5707d803edeef94067cba20ca0a9439eb04619e7e`

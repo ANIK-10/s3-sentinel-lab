@@ -7,7 +7,7 @@ summed per (principal, 1-minute window), and each minute is scored by lambda_fn.
 table (lambda_fn.store.LocalStore) in place of DynamoDB. Alerts that would be published to SNS are collected in a list.
 The model is loaded the way the Lambda loads it: the manifest must have the pinned SHA-256.
 Settings come from the Lambda's own environment variables (BUDGET_PCT, S2_BUDGET_PCT, COOLDOWN_SECONDS, ALERT_MIN_RISK, INCLUDE_RULE_ONLY)."""
-import argparse, json, os, sys
+import argparse, bisect, collections, json, os, sys
 from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pandas as pd
@@ -40,6 +40,27 @@ def load_windows(paths):
     return sorted(items, key=lambda i: (int(i["window_start"]), i["principal"])), src
 
 
+class IndexedStore(LocalStore):
+    """lambda_fn.store.LocalStore with indexes by window and by principal: the same methods and answers (copies out, history in time
+    order, both ends inclusive), but weeks of windows replay in seconds instead of scanning every item for every minute."""
+    def __init__(self):
+        super().__init__()
+        self.by_ws, self.by_p = collections.defaultdict(list), collections.defaultdict(list)
+
+    def put(self, item):
+        p, ws = item["principal"], int(item["window_start"])
+        self.items[(p, ws)] = dict(item)
+        self.by_ws[ws].append(p)
+        bisect.insort(self.by_p[p], ws)
+
+    def items_in_window(self, ws):
+        return [dict(self.items[(p, ws)]) for p in self.by_ws.get(ws, ())]
+
+    def history(self, principal, start_ts, end_ts):
+        w = self.by_p.get(principal, [])
+        return [dict(self.items[(principal, x)]) for x in w[bisect.bisect_left(w, start_ts):bisect.bisect_right(w, end_ts)]]
+
+
 def who(principal, ptype):
     return ptype if ptype == "root" or "/" not in principal else f"{ptype}: {principal.rsplit('/', 1)[-1]}"
 
@@ -56,11 +77,13 @@ def main(argv=None):
     with open(os.path.join(a.model, "manifest.json"), "rb") as f, open(os.path.join(a.model, "model.npz"), "rb") as g:
         art = load_artifact(f.read(), g.read(), a.sha)               # refuses any other manifest, exactly like the Lambda
     items, src = load_windows(a.logs)
-    store, cfg, sent, rows = LocalStore(), H.cfg(), [], []
-    for ws in sorted({int(i["window_start"]) for i in items}):
-        for i in items:
-            if int(i["window_start"]) == ws:
-                store.items[(i["principal"], ws)] = dict(i)
+    store, cfg, sent, rows = IndexedStore(), H.cfg(), [], []
+    by_ws = collections.defaultdict(list)
+    for i in items:
+        by_ws[int(i["window_start"])].append(i)
+    for ws in sorted(by_ws):
+        for i in by_ws[ws]:
+            store.put(i)
         for r in H.score_window(store, art, ws, cfg, sent.append):
             if r["risk"] in ("medium", "high"):
                 rows.append(dict(window_utc=datetime.fromtimestamp(ws, timezone.utc).strftime("%Y-%m-%d %H:%M"), principal=r["principal"],
