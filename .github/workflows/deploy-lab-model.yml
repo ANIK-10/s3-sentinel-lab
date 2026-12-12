@@ -1,0 +1,49 @@
+# Deploys the lab model (artifacts/lab_universal) on GitHub Actions: every CloudTrail file in lab_logs/ (or the folder given when run by
+# hand) is replayed minute by minute through the ML Scoring Lambda's own code with the model pinned by its manifest hash, exactly as the
+# Lambda would load it. The alerts it would publish to SNS appear in the run summary and as warnings; alerts.json is kept as an artifact.
+# Nothing here contacts AWS. To score new logs: commit them under lab_logs/ and push, or use "Run workflow" with another folder.
+name: deploy lab model
+on:
+  push:
+    branches: [main]
+    paths: ["lab_logs/**", "artifacts/lab_universal/**", "sentinel_core/**", "lambda_fn/**", "training/logs.py", "training/windows.py",
+            "training/adapters.py", "scripts/score_lab_logs.py", ".github/workflows/deploy-lab-model.yml"]
+  workflow_dispatch:
+    inputs:
+      logs:
+        description: "Folder or file with CloudTrail logs, relative to the repository"
+        default: lab_logs
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: deploy-lab-model-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  MODEL_DIR: artifacts/lab_universal
+  EXPECTED_MANIFEST_SHA256: 7b1d934ed75a0458b0e60828341c814d0b781b9544e819ff70483598ec65e88c   # printed by training/personal.py
+  # the ML Scoring Lambda's own settings (infra/template.yaml defaults)
+  COOLDOWN_SECONDS: "600"
+  ALERT_MIN_RISK: medium
+  INCLUDE_RULE_ONLY: "0"
+jobs:
+  score:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+      - name: Install
+        run: python -m pip install -r requirements-train.txt
+      - name: Score the logs with the deployed model
+        env:
+          LOGS: ${{ inputs.logs || 'lab_logs' }}
+        run: python scripts/score_lab_logs.py --model "$MODEL_DIR" --sha "$EXPECTED_MANIFEST_SHA256" --logs "$LOGS" --out alerts.json --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alerts
+          path: alerts.json

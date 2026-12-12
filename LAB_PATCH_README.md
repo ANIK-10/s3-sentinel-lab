@@ -1,0 +1,10 @@
+# Experimental lab patch
+Keep your original repository and trained artifacts backed up. This patch is for offline evaluation, not production deployment.
+
+Changed files: sentinel_core/events.py, sentinel_core/risk.py, training/logs.py; added tests/test_lab_policy_patch.py.
+
+Install dependencies using `python -m pip install -r requirements-train.txt` and `python -m pip install pytest` in your existing virtual environment. Run `python -m pytest -q tests/test_lab_policy_patch.py tests/test_core.py tests/test_contract13.py tests/test_contract14.py`. Then launch your existing console using start_console.bat (Windows) or start_console.sh (Linux) and repeat the backend evaluation on the four original datasets. Preserve labels and independent holdout data.
+
+Offline loader correlates parent/child across files; a parent without children retains the original fallback count (one if unknown). Partial child delivery can undercount. Live streaming correlation and idempotency are NOT implemented by this patch; do not deploy until they are addressed. Explicit version IDs indicate a version-targeted request, not necessarily deletion of a data version rather than a marker. No version IDs are invented. Existing artifacts and feature dimensions are unchanged, but changed preprocessing requires refitting/recalibration before deployment. No new ML model has been trained. Lab rules flag root destructive activity, >=5 deletions per fixed minute (medium), >=10 (high), and explicit version deletion requests (medium). These are experimental policies, not ML predictions. They can generate duplicate alerts with the existing AWS detector. Longer-history scoring, metadata enrichment, new features and realistic false-positive validation remain pending.
+
+Observed offline counts: normal 12 deletions / 45 windows / 0 policy alerts; bulk 43 / 8 / 8; version 21 / 7 / 7; mass 4 / 2 / 2. All deletion windows were root activity; version deletion type is not verified by these logs. Test result: 92 passed, 1 warning, targeted suite only.

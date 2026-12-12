@@ -1,0 +1,500 @@
+{
+  "Records": [
+    {
+      "eventVersion": "1.11",
+      "userIdentity": {
+        "type": "Root",
+        "principalId": "566053307513",
+        "arn": "arn:aws:iam::566053307513:root",
+        "accountId": "566053307513",
+        "accessKeyId": "ASIAYHS3IAR45ITC6IDR",
+        "sessionContext": {
+          "attributes": {
+            "creationDate": "2026-12-09T07:10:24Z",
+            "mfaAuthenticated": "true"
+          }
+        }
+      },
+      "eventTime": "2026-12-09T08:04:28Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "DeleteObjects",
+      "awsRegion": "ap-south-1",
+      "sourceIPAddress": "182.74.120.98",
+      "userAgent": "[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36]",
+      "requestParameters": {
+        "bucketName": "s3-data-protection-lab-keshav2999",
+        "Host": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "delete": ""
+      },
+      "responseElements": null,
+      "additionalEventData": {
+        "SignatureVersion": "SigV4",
+        "referrer": "https://ap-south-1.console.aws.amazon.com/",
+        "CipherSuite": "TLS_AES_128_GCM_SHA256",
+        "bytesTransferredIn": 0,
+        "startTime": 1796803468002,
+        "AuthenticationMethod": "AuthHeader",
+        "endTime": 1796803468028,
+        "x-amz-id-2": "VhJg1A+VL1Vn0Utu2aADr5qEVJeysj4Rn3/S4hKKNqLMg31TQG5Lsl1l16RIfyfigB0mCXR85ihBZoHFgJWjuKPKXTvuyMKe",
+        "httpStatusCode": 200,
+        "bytesTransferredOut": 0
+      },
+      "requestID": "SYAK5TZQ2Y7C2B57",
+      "eventID": "2324dbee-b3d0-4011-8efc-ab74f755cc4f",
+      "readOnly": false,
+      "resources": [
+        {
+          "accountId": "566053307513",
+          "type": "AWS::S3::Bucket",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999"
+        },
+        {
+          "type": "AWS::S3::Object",
+          "ARNPrefix": "arn:aws:s3:::s3-data-protection-lab-keshav2999/"
+        }
+      ],
+      "eventType": "AwsApiCall",
+      "managementEvent": false,
+      "recipientAccountId": "566053307513",
+      "eventCategory": "Data",
+      "tlsDetails": {
+        "tlsVersion": "TLSv1.3",
+        "cipherSuite": "TLS_AES_128_GCM_SHA256",
+        "clientProvidedHostHeader": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "keyExchange": "X25519MLKEM768"
+      }
+    },
+    {
+      "eventVersion": "1.11",
+      "userIdentity": {
+        "type": "Root",
+        "principalId": "566053307513",
+        "arn": "arn:aws:iam::566053307513:root",
+        "accountId": "566053307513",
+        "accessKeyId": "ASIAYHS3IAR45ITC6IDR",
+        "sessionContext": {
+          "attributes": {
+            "creationDate": "2026-12-09T07:10:24Z",
+            "mfaAuthenticated": "true"
+          }
+        }
+      },
+      "eventTime": "2026-12-09T08:04:28Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "DeleteObject",
+      "awsRegion": "ap-south-1",
+      "sourceIPAddress": "182.74.120.98",
+      "userAgent": "[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36]",
+      "requestParameters": null,
+      "responseElements": null,
+      "additionalEventData": {
+        "SignatureVersion": "SigV4",
+        "referrer": "https://ap-south-1.console.aws.amazon.com/",
+        "parentRequestID": "SYAK5TZQ2Y7C2B57",
+        "CipherSuite": "TLS_AES_128_GCM_SHA256",
+        "bytesTransferredIn": 0,
+        "startTime": 1796803468002,
+        "AuthenticationMethod": "AuthHeader",
+        "endTime": 1796803468014,
+        "x-amz-id-2": "VhJg1A+VL1Vn0Utu2aADr5qEVJeysj4Rn3/S4hKKNqLMg31TQG5Lsl1l16RIfyfigB0mCXR85ihBZoHFgJWjuKPKXTvuyMKe",
+        "httpStatusCode": 200,
+        "bytesTransferredOut": 0
+      },
+      "eventID": "91ef5701-c527-40c6-aa4d-3ff74c2a0a28",
+      "readOnly": false,
+      "resources": [
+        {
+          "accountId": "566053307513",
+          "type": "AWS::S3::Bucket",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999"
+        },
+        {
+          "type": "AWS::S3::Object",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999/ML_Mass_Deletion/8f867d5f_file_46.txt"
+        }
+      ],
+      "eventType": "AwsServiceEvent",
+      "managementEvent": false,
+      "recipientAccountId": "566053307513",
+      "eventCategory": "Data",
+      "tlsDetails": {
+        "tlsVersion": "TLSv1.3",
+        "cipherSuite": "TLS_AES_128_GCM_SHA256",
+        "clientProvidedHostHeader": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "keyExchange": "X25519MLKEM768"
+      }
+    },
+    {
+      "eventVersion": "1.11",
+      "userIdentity": {
+        "type": "Root",
+        "principalId": "566053307513",
+        "arn": "arn:aws:iam::566053307513:root",
+        "accountId": "566053307513",
+        "accessKeyId": "ASIAYHS3IAR45ITC6IDR",
+        "sessionContext": {
+          "attributes": {
+            "creationDate": "2026-12-09T07:10:24Z",
+            "mfaAuthenticated": "true"
+          }
+        }
+      },
+      "eventTime": "2026-12-09T08:04:38Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "DeleteObjects",
+      "awsRegion": "ap-south-1",
+      "sourceIPAddress": "182.74.120.98",
+      "userAgent": "[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36]",
+      "requestParameters": {
+        "bucketName": "s3-data-protection-lab-keshav2999",
+        "Host": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "delete": ""
+      },
+      "responseElements": null,
+      "additionalEventData": {
+        "SignatureVersion": "SigV4",
+        "referrer": "https://ap-south-1.console.aws.amazon.com/",
+        "CipherSuite": "TLS_AES_128_GCM_SHA256",
+        "bytesTransferredIn": 0,
+        "startTime": 1796803478615,
+        "AuthenticationMethod": "AuthHeader",
+        "endTime": 1796803478641,
+        "x-amz-id-2": "ri6fYhMpdwwaBo2XIXTgQhjyLBCFxQ4lfONeuAD6xb7vWI6K0T/o2tvVcEXLP5f+g7mO03Qov3cSyb0wlZYagrwgQX0HchfY",
+        "httpStatusCode": 200,
+        "bytesTransferredOut": 0
+      },
+      "requestID": "77SKMWV2TJ7RH9M4",
+      "eventID": "1f1d9438-1bab-4c6c-b10b-5c9a11a8258d",
+      "readOnly": false,
+      "resources": [
+        {
+          "accountId": "566053307513",
+          "type": "AWS::S3::Bucket",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999"
+        },
+        {
+          "type": "AWS::S3::Object",
+          "ARNPrefix": "arn:aws:s3:::s3-data-protection-lab-keshav2999/"
+        }
+      ],
+      "eventType": "AwsApiCall",
+      "managementEvent": false,
+      "recipientAccountId": "566053307513",
+      "eventCategory": "Data",
+      "tlsDetails": {
+        "tlsVersion": "TLSv1.3",
+        "cipherSuite": "TLS_AES_128_GCM_SHA256",
+        "clientProvidedHostHeader": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "keyExchange": "X25519MLKEM768"
+      }
+    },
+    {
+      "eventVersion": "1.11",
+      "userIdentity": {
+        "type": "Root",
+        "principalId": "566053307513",
+        "arn": "arn:aws:iam::566053307513:root",
+        "accountId": "566053307513",
+        "accessKeyId": "ASIAYHS3IAR45ITC6IDR",
+        "sessionContext": {
+          "attributes": {
+            "creationDate": "2026-12-09T07:10:24Z",
+            "mfaAuthenticated": "true"
+          }
+        }
+      },
+      "eventTime": "2026-12-09T08:04:38Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "DeleteObject",
+      "awsRegion": "ap-south-1",
+      "sourceIPAddress": "182.74.120.98",
+      "userAgent": "[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36]",
+      "requestParameters": null,
+      "responseElements": null,
+      "additionalEventData": {
+        "SignatureVersion": "SigV4",
+        "referrer": "https://ap-south-1.console.aws.amazon.com/",
+        "parentRequestID": "77SKMWV2TJ7RH9M4",
+        "CipherSuite": "TLS_AES_128_GCM_SHA256",
+        "bytesTransferredIn": 0,
+        "startTime": 1796803478615,
+        "AuthenticationMethod": "AuthHeader",
+        "endTime": 1796803478624,
+        "x-amz-id-2": "ri6fYhMpdwwaBo2XIXTgQhjyLBCFxQ4lfONeuAD6xb7vWI6K0T/o2tvVcEXLP5f+g7mO03Qov3cSyb0wlZYagrwgQX0HchfY",
+        "httpStatusCode": 200,
+        "bytesTransferredOut": 0
+      },
+      "eventID": "bebf8f06-254b-4c31-9c14-d1b4b3231798",
+      "readOnly": false,
+      "resources": [
+        {
+          "accountId": "566053307513",
+          "type": "AWS::S3::Bucket",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999"
+        },
+        {
+          "type": "AWS::S3::Object",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999/ML_Mass_Deletion/8f867d5f_file_45.txt"
+        }
+      ],
+      "eventType": "AwsServiceEvent",
+      "managementEvent": false,
+      "recipientAccountId": "566053307513",
+      "eventCategory": "Data",
+      "tlsDetails": {
+        "tlsVersion": "TLSv1.3",
+        "cipherSuite": "TLS_AES_128_GCM_SHA256",
+        "clientProvidedHostHeader": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "keyExchange": "X25519MLKEM768"
+      }
+    },
+    {
+      "eventVersion": "1.11",
+      "userIdentity": {
+        "type": "Root",
+        "principalId": "566053307513",
+        "arn": "arn:aws:iam::566053307513:root",
+        "accountId": "566053307513",
+        "accessKeyId": "ASIAYHS3IAR45ITC6IDR",
+        "sessionContext": {
+          "attributes": {
+            "creationDate": "2026-12-09T07:10:24Z",
+            "mfaAuthenticated": "true"
+          }
+        }
+      },
+      "eventTime": "2026-12-09T08:04:55Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "DeleteObjects",
+      "awsRegion": "ap-south-1",
+      "sourceIPAddress": "182.74.120.98",
+      "userAgent": "[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36]",
+      "requestParameters": {
+        "bucketName": "s3-data-protection-lab-keshav2999",
+        "Host": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "delete": ""
+      },
+      "responseElements": null,
+      "additionalEventData": {
+        "SignatureVersion": "SigV4",
+        "referrer": "https://ap-south-1.console.aws.amazon.com/",
+        "CipherSuite": "TLS_AES_128_GCM_SHA256",
+        "bytesTransferredIn": 0,
+        "startTime": 1796803495383,
+        "AuthenticationMethod": "AuthHeader",
+        "endTime": 1796803495411,
+        "x-amz-id-2": "Dx6NFg2ptcex/JN/vmL8BiGBXC7ur6HLlaqKCiQXWzln8w0lF3/As4qLQXLU7Q9Zv0PRfR6aea/qD6jjlJiG5sWyl2p9nbCQ",
+        "httpStatusCode": 200,
+        "bytesTransferredOut": 0
+      },
+      "requestID": "2HYT1WFX02M7054T",
+      "eventID": "d72b5200-d2c7-4bc2-9e14-58368f35cd68",
+      "readOnly": false,
+      "resources": [
+        {
+          "accountId": "566053307513",
+          "type": "AWS::S3::Bucket",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999"
+        },
+        {
+          "type": "AWS::S3::Object",
+          "ARNPrefix": "arn:aws:s3:::s3-data-protection-lab-keshav2999/"
+        }
+      ],
+      "eventType": "AwsApiCall",
+      "managementEvent": false,
+      "recipientAccountId": "566053307513",
+      "eventCategory": "Data",
+      "tlsDetails": {
+        "tlsVersion": "TLSv1.3",
+        "cipherSuite": "TLS_AES_128_GCM_SHA256",
+        "clientProvidedHostHeader": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "keyExchange": "X25519MLKEM768"
+      }
+    },
+    {
+      "eventVersion": "1.11",
+      "userIdentity": {
+        "type": "Root",
+        "principalId": "566053307513",
+        "arn": "arn:aws:iam::566053307513:root",
+        "accountId": "566053307513",
+        "accessKeyId": "ASIAYHS3IAR45ITC6IDR",
+        "sessionContext": {
+          "attributes": {
+            "creationDate": "2026-12-09T07:10:24Z",
+            "mfaAuthenticated": "true"
+          }
+        }
+      },
+      "eventTime": "2026-12-09T08:04:55Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "DeleteObject",
+      "awsRegion": "ap-south-1",
+      "sourceIPAddress": "182.74.120.98",
+      "userAgent": "[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36]",
+      "requestParameters": null,
+      "responseElements": null,
+      "additionalEventData": {
+        "SignatureVersion": "SigV4",
+        "referrer": "https://ap-south-1.console.aws.amazon.com/",
+        "parentRequestID": "2HYT1WFX02M7054T",
+        "CipherSuite": "TLS_AES_128_GCM_SHA256",
+        "bytesTransferredIn": 0,
+        "startTime": 1796803495383,
+        "AuthenticationMethod": "AuthHeader",
+        "endTime": 1796803495392,
+        "x-amz-id-2": "Dx6NFg2ptcex/JN/vmL8BiGBXC7ur6HLlaqKCiQXWzln8w0lF3/As4qLQXLU7Q9Zv0PRfR6aea/qD6jjlJiG5sWyl2p9nbCQ",
+        "httpStatusCode": 200,
+        "bytesTransferredOut": 0
+      },
+      "eventID": "ef22049b-f27c-4d68-837f-eeec26866a57",
+      "readOnly": false,
+      "resources": [
+        {
+          "accountId": "566053307513",
+          "type": "AWS::S3::Bucket",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999"
+        },
+        {
+          "type": "AWS::S3::Object",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999/ML_Mass_Deletion/8f867d5f_file_48.txt"
+        }
+      ],
+      "eventType": "AwsServiceEvent",
+      "managementEvent": false,
+      "recipientAccountId": "566053307513",
+      "eventCategory": "Data",
+      "tlsDetails": {
+        "tlsVersion": "TLSv1.3",
+        "cipherSuite": "TLS_AES_128_GCM_SHA256",
+        "clientProvidedHostHeader": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "keyExchange": "X25519MLKEM768"
+      }
+    },
+    {
+      "eventVersion": "1.11",
+      "userIdentity": {
+        "type": "Root",
+        "principalId": "566053307513",
+        "arn": "arn:aws:iam::566053307513:root",
+        "accountId": "566053307513",
+        "accessKeyId": "ASIAYHS3IAR45ITC6IDR",
+        "sessionContext": {
+          "attributes": {
+            "creationDate": "2026-12-09T07:10:24Z",
+            "mfaAuthenticated": "true"
+          }
+        }
+      },
+      "eventTime": "2026-12-09T08:05:12Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "DeleteObjects",
+      "awsRegion": "ap-south-1",
+      "sourceIPAddress": "182.74.120.98",
+      "userAgent": "[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36]",
+      "requestParameters": {
+        "bucketName": "s3-data-protection-lab-keshav2999",
+        "Host": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "delete": ""
+      },
+      "responseElements": null,
+      "additionalEventData": {
+        "SignatureVersion": "SigV4",
+        "referrer": "https://ap-south-1.console.aws.amazon.com/",
+        "CipherSuite": "TLS_AES_128_GCM_SHA256",
+        "bytesTransferredIn": 0,
+        "startTime": 1796803512938,
+        "AuthenticationMethod": "AuthHeader",
+        "endTime": 1796803512962,
+        "x-amz-id-2": "zwKPPdLyyg1YM0t5iBXUhM7Uv1eN91tA907gPZkWKINao/cxebRFgu5amC2zfe9+JX8T5fCG0Lw6HXCRyG4EIkhsrwusBVSV",
+        "httpStatusCode": 200,
+        "bytesTransferredOut": 0
+      },
+      "requestID": "78C85M1CY9BNCZX7",
+      "eventID": "7114fb11-f323-4d47-979f-9d2fa131635a",
+      "readOnly": false,
+      "resources": [
+        {
+          "accountId": "566053307513",
+          "type": "AWS::S3::Bucket",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999"
+        },
+        {
+          "type": "AWS::S3::Object",
+          "ARNPrefix": "arn:aws:s3:::s3-data-protection-lab-keshav2999/"
+        }
+      ],
+      "eventType": "AwsApiCall",
+      "managementEvent": false,
+      "recipientAccountId": "566053307513",
+      "eventCategory": "Data",
+      "tlsDetails": {
+        "tlsVersion": "TLSv1.3",
+        "cipherSuite": "TLS_AES_128_GCM_SHA256",
+        "clientProvidedHostHeader": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "keyExchange": "X25519MLKEM768"
+      }
+    },
+    {
+      "eventVersion": "1.11",
+      "userIdentity": {
+        "type": "Root",
+        "principalId": "566053307513",
+        "arn": "arn:aws:iam::566053307513:root",
+        "accountId": "566053307513",
+        "accessKeyId": "ASIAYHS3IAR45ITC6IDR",
+        "sessionContext": {
+          "attributes": {
+            "creationDate": "2026-12-09T07:10:24Z",
+            "mfaAuthenticated": "true"
+          }
+        }
+      },
+      "eventTime": "2026-12-09T08:05:12Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "DeleteObject",
+      "awsRegion": "ap-south-1",
+      "sourceIPAddress": "182.74.120.98",
+      "userAgent": "[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36]",
+      "requestParameters": null,
+      "responseElements": null,
+      "additionalEventData": {
+        "SignatureVersion": "SigV4",
+        "referrer": "https://ap-south-1.console.aws.amazon.com/",
+        "parentRequestID": "78C85M1CY9BNCZX7",
+        "CipherSuite": "TLS_AES_128_GCM_SHA256",
+        "bytesTransferredIn": 0,
+        "startTime": 1796803512938,
+        "AuthenticationMethod": "AuthHeader",
+        "endTime": 1796803512946,
+        "x-amz-id-2": "zwKPPdLyyg1YM0t5iBXUhM7Uv1eN91tA907gPZkWKINao/cxebRFgu5amC2zfe9+JX8T5fCG0Lw6HXCRyG4EIkhsrwusBVSV",
+        "httpStatusCode": 200,
+        "bytesTransferredOut": 0
+      },
+      "eventID": "4a98bb1a-c9ba-471b-8fc6-57be74f4a4cd",
+      "readOnly": false,
+      "resources": [
+        {
+          "accountId": "566053307513",
+          "type": "AWS::S3::Bucket",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999"
+        },
+        {
+          "type": "AWS::S3::Object",
+          "ARN": "arn:aws:s3:::s3-data-protection-lab-keshav2999/ML_Mass_Deletion/8f867d5f_file_49.txt"
+        }
+      ],
+      "eventType": "AwsServiceEvent",
+      "managementEvent": false,
+      "recipientAccountId": "566053307513",
+      "eventCategory": "Data",
+      "tlsDetails": {
+        "tlsVersion": "TLSv1.3",
+        "cipherSuite": "TLS_AES_128_GCM_SHA256",
+        "clientProvidedHostHeader": "s3-data-protection-lab-keshav2999.s3.ap-south-1.amazonaws.com",
+        "keyExchange": "X25519MLKEM768"
+      }
+    }
+  ]
+}

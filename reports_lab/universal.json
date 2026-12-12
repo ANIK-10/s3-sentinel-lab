@@ -1,0 +1,58 @@
+{
+ "quality": {
+  "role": "normal",
+  "records": 144,
+  "s3_events": 144,
+  "duplicates": 0,
+  "unreadable_lines": 0,
+  "bad_records": 0,
+  "windows": 45,
+  "benign": 45,
+  "attack": 0,
+  "principals": 1,
+  "ptypes": {
+   "assumedrole": 45
+  },
+  "active_days": 1,
+  "weekdays": 1,
+  "counters": {
+   "total": 144,
+   "put_count": 68,
+   "get_count": 21,
+   "delete_count": 12,
+   "delete_version_count": 0,
+   "list_count": 43,
+   "recon_count": 0,
+   "admin_count": 0,
+   "sse_c_count": 0,
+   "denied_count": 0,
+   "head_count": 0,
+   "rekey_count": 0,
+   "bytes_out": 630,
+   "bytes_in": 5264,
+   "qs_count": 0
+  },
+  "anonymous_benign_windows": 0,
+  "blind_to": [],
+  "simulation_valid": false,
+  "reasons": [
+   "only 45 windows (a model needs at least 50)",
+   "only 1 active days (want 14+)",
+   "only 1 of 7 weekdays seen"
+  ],
+  "fittable": false,
+  "verdict": "TOO_SMALL",
+  "deployable": false,
+  "not_deployable_because": [
+   "data TOO_SMALL: only 45 windows (a model needs at least 50); only 1 active days (want 14+); only 1 of 7 weekdays seen",
+   "too little data to hold out a later period: false alarms were not measured"
+  ],
+  "false_alarms_later": {},
+  "clock_stable": false,
+  "identity_stable": false,
+  "trained_by": "training/personal.py"
+ },
+ "false_alarms": null,
+ "clock": null,
+ "identity": null
+}
