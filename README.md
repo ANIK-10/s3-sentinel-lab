@@ -1,7 +1,7 @@
 # S3 Sentinel - the blue boxes (ML scoring path)
 
 > **Lab model:** this copy also holds a model fitted to an AWS lab and a GitHub Actions workflow that runs it as the ML Scoring Lambda
-> would. See [LAB_MODEL.md](LAB_MODEL.md).
+> would. It is live at https://anik-10.github.io/s3-sentinel-lab/. See [LAB_MODEL.md](LAB_MODEL.md).
 
 | Blue box in your diagram | Where it is |
 |---|---|

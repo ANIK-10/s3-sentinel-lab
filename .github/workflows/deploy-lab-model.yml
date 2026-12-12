@@ -1,13 +1,16 @@
-# Deploys the lab model (artifacts/lab_universal) on GitHub Actions: every CloudTrail file in lab_logs/ (or the folder given when run by
-# hand) is replayed minute by minute through the ML Scoring Lambda's own code with the model pinned by its manifest hash, exactly as the
-# Lambda would load it. The alerts it would publish to SNS appear in the run summary and as warnings; alerts.json is kept as an artifact.
+# Deploys the lab model (artifacts/lab_universal) on GitHub.
+#  score: every CloudTrail file in lab_logs/ (or the folder given when run by hand) is replayed minute by minute through the ML Scoring
+#         Lambda's own code with the model pinned by its manifest hash, exactly as the Lambda would load it. The alerts it would publish
+#         to SNS appear in the run summary and as warnings; alerts.json is kept as an artifact.
+#  pages: publishes the model to GitHub Pages (scripts/build_site.py, site/): a page that runs the same scoring in the browser on any
+#         CloudTrail files the visitor chooses (they are never uploaded). Runs after score, on main, for lab_logs/ only.
 # Nothing here contacts AWS. To score new logs: commit them under lab_logs/ and push, or use "Run workflow" with another folder.
 name: deploy lab model
 on:
   push:
     branches: [main]
     paths: ["lab_logs/**", "artifacts/lab_universal/**", "sentinel_core/**", "lambda_fn/**", "training/logs.py", "training/windows.py",
-            "training/adapters.py", "scripts/score_lab_logs.py", ".github/workflows/deploy-lab-model.yml"]
+            "training/adapters.py", "scripts/score_lab_logs.py", "scripts/build_site.py", "site/**", ".github/workflows/deploy-lab-model.yml"]
   workflow_dispatch:
     inputs:
       logs:
@@ -18,7 +21,7 @@ permissions:
   contents: read
 concurrency:
   group: deploy-lab-model-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false            # never cut a Pages deployment off halfway
 env:
   MODEL_DIR: artifacts/lab_universal
   EXPECTED_MANIFEST_SHA256: 7b1d934ed75a0458b0e60828341c814d0b781b9544e819ff70483598ec65e88c   # printed by training/personal.py
@@ -47,3 +50,30 @@ jobs:
         with:
           name: alerts
           path: alerts.json
+
+  pages:
+    needs: score
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.logs == 'lab_logs')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: alerts
+          path: report
+      - name: Build the site
+        run: python3 scripts/build_site.py --out _site --sha "$EXPECTED_MANIFEST_SHA256" --report report/alerts.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S3 Sentinel: lab model</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1l6 2.5v4C14 11 11.4 14 8 15 4.6 14 2 11 2 7.5v-4z' fill='%232f6fdf'/%3E%3C/svg%3E">
+<style>
+  :root { --bg: #f6f7f9; --card: #fff; --ink: #1b1f24; --muted: #5b6470; --line: #dfe3e8; --accent: #2f6fdf; --accent-ink: #fff;
+          --med-bg: #fff3d6; --med-ink: #7a4b00; --high-bg: #fde2e1; --high-ink: #9b1c17; --ok-bg: #e3f4e8; --ok-ink: #1d6b35; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111418; --card: #1a1e24; --ink: #e8ebef; --muted: #9aa4b1; --line: #2c333c; --accent: #6b9cf2; --accent-ink: #0c1424;
+            --med-bg: #3d2f12; --med-ink: #f4cd7c; --high-bg: #44201f; --high-ink: #f6a7a3; --ok-bg: #173323; --ok-ink: #8fd6a8; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  p { margin: 0 0 10px; }
+  .lead { color: var(--muted); margin-bottom: 24px; max-width: 760px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 16px; }
+  .kv dt { color: var(--muted); font-size: 13px; }
+  .kv dd { margin: 0 0 8px; font-weight: 600; overflow-wrap: anywhere; }
+  code { font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .medium { background: var(--med-bg); color: var(--med-ink); }
+  .high { background: var(--high-bg); color: var(--high-ink); }
+  .ok { background: var(--ok-bg); color: var(--ok-ink); }
+  ul.why { margin: 6px 0 0; padding-left: 20px; color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button, label.file { font: inherit; font-weight: 600; border-radius: 8px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--accent); }
+  button.primary { background: var(--accent); color: var(--accent-ink); }
+  label.file { background: transparent; color: var(--accent); }
+  label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  label.file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .55; cursor: wait; }
+  #status { margin-top: 12px; color: var(--muted); min-height: 1.5em; }
+  #status.error { color: var(--high-ink); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .tile b { display: block; font-size: 24px; }
+  .tile span { color: var(--muted); font-size: 13px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; white-space: nowrap; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.reasons { font-size: 13px; }
+  .muted { color: var(--muted); }
+  footer { color: var(--muted); font-size: 13px; }
+  footer a, .card a { color: var(--accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>S3 Sentinel: lab model</h1>
+  <p class="lead">This page runs the trained model in your browser with the ML Scoring Lambda's own code. It turns CloudTrail S3 data
+    events into 1-minute windows and scores each one. It lists the alerts the Lambda would publish. Files you choose are read
+    here and never uploaded.</p>
+
+  <section class="card" aria-labelledby="model-h">
+    <h2 id="model-h">Deployed model</h2>
+    <dl class="kv grid" id="model"><div><dt>Loading</dt><dd>…</dd></div></dl>
+    <div id="deployable"></div>
+  </section>
+
+  <section class="card" aria-labelledby="score-h">
+    <h2 id="score-h">Score CloudTrail logs</h2>
+    <div class="actions">
+      <button class="primary" id="lab">Score the lab logs</button>
+      <label class="file" id="pick-label">Choose CloudTrail files…
+        <input type="file" id="pick" multiple accept=".json,.jsonl,.ndjson,.gz,.log,.txt,application/json,application/gzip"></label>
+    </div>
+    <div id="status" role="status" aria-live="polite">Python loads on first use (about 15 MB from the Pyodide CDN), then everything runs on this computer.</div>
+  </section>
+
+  <section class="card" id="results" hidden aria-labelledby="results-h">
+    <h2 id="results-h">Results</h2>
+    <p class="muted" id="results-src"></p>
+    <div class="tiles" id="tiles"></div>
+    <p id="ci" class="muted" hidden></p>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Window (UTC)</th><th scope="col">Who</th><th scope="col">Log file</th><th scope="col">Deletes</th>
+        <th scope="col">Risk</th><th scope="col">SNS</th><th scope="col">Why</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p class="muted" id="none" hidden>No window was flagged.</p>
+  </section>
+
+  <footer id="footer">Deployed from GitHub by the <em>deploy lab model</em> workflow.</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

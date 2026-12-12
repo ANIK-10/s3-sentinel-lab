@@ -70,7 +70,9 @@ def main(argv=None):
                                  s2_prob=None if r["s2_prob"] is None else round(r["s2_prob"], 4), ml_alert=bool(r["ml_alert"]), reasons=r["reasons"]))
     q = art.m.get("quality") or {}
     scored = sum(1 for v in store.items.values() if v.get("ml_scored"))
-    head = dict(model=art.version, manifest_sha256=a.sha, deployable=q.get("deployable"), windows_scored=scored, flagged=len(rows),
+    head = dict(model=art.version, manifest_sha256=a.sha, deployable=q.get("deployable"), not_deployable_because=q.get("not_deployable_because") or [],
+                trained_on=dict((k, (art.m.get("training") or {}).get(k)) for k in ("source", "windows", "principals", "first_window", "last_window")),
+                windows_scored=scored, flagged=len(rows),
                 alerts_sent=len(sent), held_by_cooldown=sum(not r["sent"] for r in rows), ml_alerts=sum(r["ml_alert"] for r in rows),
                 settings={k: cfg[k] for k in ("cooldown", "min_risk", "include_rule_only")})
     print(json.dumps(head, indent=1))

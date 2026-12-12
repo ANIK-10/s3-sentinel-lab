@@ -3,6 +3,9 @@
 This repository is S3 Sentinel (with the lab patch described in `LAB_PATCH_README.md`) plus one model fitted to a small AWS lab, and
 a workflow that runs that model the way the ML Scoring Lambda would.
 
+**Live model: https://anik-10.github.io/s3-sentinel-lab/**. The page runs the model in your browser with the Lambda's own code. Choose
+CloudTrail files (they are never uploaded), or score the lab logs with one click.
+
 ## What is here
 
 | Path | What it is |
@@ -12,7 +15,8 @@ a workflow that runs that model the way the ML Scoring Lambda would.
 | `artifacts/lab_universal/` | The model: universal v2 fitted to the normal file (`manifest.json` + `model.npz`) |
 | `reports_lab/universal.md` | The training report |
 | `scripts/score_lab_logs.py` | Replays CloudTrail logs through `lambda_fn/ml_scoring_handler.score_window` with the pinned model |
-| `.github/workflows/deploy-lab-model.yml` | Runs that replay on GitHub Actions |
+| `.github/workflows/deploy-lab-model.yml` | Runs that replay on GitHub Actions, then publishes the GitHub Pages site |
+| `site/`, `scripts/build_site.py` | The Pages site: the same scorer running in the browser through Pyodide |
 
 Pinned manifest hash (`EXPECTED_MANIFEST_SHA256`): `7b1d934ed75a0458b0e60828341c814d0b781b9544e819ff70483598ec65e88c`
 
@@ -30,10 +34,14 @@ On every push that changes the logs, the model or the scoring code, and on "Run 
 2. turns every CloudTrail record into counters with `sentinel_core.events.normalize_event`, the function the Behaviour Detector Lambda uses;
 3. scores each 1-minute window with the Lambda's own `score_window`, using an in-memory table in place of DynamoDB and the Lambda's
    settings from `infra/template.yaml` (10-minute cooldown, alert at medium risk or above);
-4. writes the alerts that would be published to SNS into the run summary, as warnings, and as `alerts.json` (a run artifact).
+4. writes the alerts that would be published to SNS into the run summary, as warnings, and as `alerts.json` (a run artifact);
+5. builds the site and deploys it to GitHub Pages (the `github-pages` environment, listed under Deployments).
 
-To score other logs, commit them under `lab_logs/` and push, or run the workflow by hand with another folder.
-Nothing in the workflow contacts AWS.
+The site copies only the files the scorer imports, the model and the lab logs. Python, numpy and pandas come from the Pyodide CDN
+(v314.0.8: Python 3.14, numpy 2.4, pandas 3.0). On the lab logs the page gives the same result as the workflow and shows both.
+
+To score other logs, commit them under `lab_logs/` and push, run the workflow by hand with another folder, or choose them on the page.
+Nothing in the workflow or on the page contacts AWS.
 
 ## Results on the lab logs
 
