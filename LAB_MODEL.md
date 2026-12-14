@@ -3,8 +3,10 @@
 This repository is S3 Sentinel (with the lab patch described in `LAB_PATCH_README.md`) plus one model fitted to a small AWS lab. A
 workflow retrains it, checks it, and deploys it on every push of new logs.
 
-**Live model: https://anik-10.github.io/s3-sentinel-lab/**. The page shows the deployment checks and runs the model in your
-browser with the Lambda's own code. Choose CloudTrail files (they are never uploaded), or score the lab attack logs with one click.
+**Live model: https://anik-10.github.io/s3-sentinel-lab/**, also at https://s3-sentinel-lab.vercel.app (Vercel builds the same
+site from `main` with `scripts/build_site.py`, without the workflow's own scoring line). The page shows the deployment checks and
+runs the model in your browser with the Lambda's own code. Choose CloudTrail files (they are never uploaded), or score the lab
+attack logs with one click.
 
 ## What is here
 
@@ -18,6 +20,10 @@ browser with the Lambda's own code. Choose CloudTrail files (they are never uplo
 | `scripts/pack_normal_logs.py` | Packs logs downloaded by `scripts/collect_aws.py` into one file per day for `lab_logs/normal/` |
 | `.github/workflows/deploy-lab-model.yml` | Retrains, scores and deploys on GitHub |
 | `site/`, `scripts/build_site.py` | The Pages site: the same scorer running in the browser through Pyodide |
+| `lab_workload/`, `infra/lab-workload.yaml` | The lab's normal activity: three Lambda roles doing ordinary S3 work, and a trail that records it |
+| `scripts/deploy_lab_workload.sh` | Deploys the workload stack and its code with the AWS CLI |
+| `.github/workflows/collect-lab-logs.yml` | Every day: copies the trail's logs into `lab_logs/normal/` and starts a retrain |
+| `scripts/check_lab_workload.py` | Offline: would weeks of the workload pass the checks? Simulated records, never committed |
 
 The pinned manifest hash (`EXPECTED_MANIFEST_SHA256`) is printed by training: see the latest commit that changed
 `artifacts/lab_universal/`, the "Training" section of the workflow run, or the page.
@@ -50,34 +56,73 @@ model deployable only when all of these pass on the account's own normal traffic
 | Normal one-minute windows | 2,000+ | 45 |
 | Active days | 14+ | 1 |
 | Weekdays seen | all 7 | 1 |
-| False alarms on the last 30% of the period (habits learned from the first 70%) | at most 1% | not measured (needs 60+ windows) |
+| False alarms on the last 30% of the period (habits learned from the first 70%) | at most 1%, pooled and per user | not measured (needs 60+ windows) |
 | Clock check, identity check | pass | not run |
 
 There is no shortcut: lowering these limits or adding made-up activity would make the badge claim something nobody has checked.
-To collect the real activity:
+The model has to learn from weeks of real CloudTrail logs, so the lab runs a workload and records it.
 
-1. Keep the normal-activity Lambda (`S3NormalActivitygenerator`) running on its schedule for at least 14 days, so every weekday is
-   covered. Do not run attack tests on the logged bucket during that time: everything collected is learned as normal.
-2. Record and download the bucket's S3 data events with the project's collector (it creates one trail and one private log bucket,
-   changes nothing else, and CloudTrail charges for data events):
+### The lab workload
 
-       python scripts/collect_aws.py plan   --buckets <your-bucket>         # shows what it would do
-       python scripts/collect_aws.py enable --buckets <your-bucket> --yes
-       python scripts/collect_aws.py status                                  # days collected so far
-       python scripts/collect_aws.py download                                # -> raw_aws/ (ignored by git)
+A lab has no real users, so its normal activity is a scheduled workload, as the 45-minute file already was (`S3NormalActivitygenerator`).
+`lab_workload/` does ordinary S3 work under `lab-workload/` in the lab bucket. It runs as three roles, each with its own Lambda function
+and execution role, so CloudTrail records three identities. Each role runs once a minute and decides from the time whether it has work:
 
-3. Pack the download into one file per day and push it:
+| Role | When (UTC; IST = UTC+5:30) | What |
+|---|---|---|
+| `orders-app` | busy 04:00-13:00 on weekdays, quieter in the evening and at weekends | saves 1-6 small order files a minute, sometimes checks or re-reads one |
+| `reports` | :05 and :35 in weekday office hours, and now and then | reads some of the day's orders and writes a report; opens recent reports, sometimes through a presigned link; rarely asks for a file it may not read (AccessDenied) |
+| `nightly-cleanup` | 19:00-19:29 every night | archives orders from 3 days ago, 1-4 a minute (copy, then delete) |
 
-       python scripts/pack_normal_logs.py raw_aws lab_logs/normal
-       git add lab_logs/normal && git commit -m "Add normal activity" && git push
+The workload stays inside the lab's alert policy (`sentinel_core/risk.py`). Five or more deletes by one identity in a minute, or any
+request to delete a version, alerts whoever does it, so no amount of learning can make such work normal. The first version of the
+cleanup archived up to 6 orders a minute and removed old versions. The offline check below showed those rules flagging 18% of its
+windows, so it was changed. Old versions are left for S3 to expire, which is a lifecycle rule's job.
 
-The workflow then retrains, commits the new model and redeploys the page, whose progress table shows each check. Two weeks of this
-lab's activity is about 20,000 windows and about 11 MB packed. Training on that took about 8 minutes on a laptop.
+### Setting it up (once)
 
-**More data may still not be enough.** As a timing test, the 45-minute file was copied across 14 days (never committed). Every data
-check and the false-alarm check passed, but the **identity check failed**. Synthetic attacks were caught 90% of the time when done
-as the learned Lambda role and 57% when done by a new identity, and the check allows a 15-point gap. With only one identity to
-learn from, real data may fail the same way. More varied normal activity by more identities gives it a better chance.
+1. Sign in the AWS CLI to the lab account (`aws login` or `aws configure`), then run:
+
+       scripts/deploy_lab_workload.sh s3-data-protection-lab-keshav2999 ap-south-1
+
+   This deploys `infra/lab-workload.yaml`:
+   - a trail of its own that records the lab bucket's S3 data events, and nothing else, into a new private log bucket (logs are
+     kept 90 days);
+   - the three functions, each with its own role and a once-a-minute schedule;
+   - a role that GitHub Actions can use to read those logs, only from this repository's `main` branch.
+
+   It then uploads the code, calls each function once and switches the schedules on.
+2. Set the three repository variables it prints (Settings > Secrets and variables > Actions > Variables): `LAB_LOG_ROLE_ARN`,
+   `LAB_LOG_BUCKET`, `LAB_REGION`.
+
+From then on `.github/workflows/collect-lab-logs.yml` runs every day at 00:40 UTC. It copies the trail's logs and packs them into
+`lab_logs/normal/YYYY-MM-DD.json.gz` (`scripts/pack_normal_logs.py`). Then it commits them and starts **deploy lab model**, which
+retrains the model and updates both sites. The badge can turn green after about 15 days, once two weeks and every weekday are in.
+
+- **Cost:** about 1,100 S3 data events a day (CloudTrail charges $0.10 per 100,000), a few thousand small S3 requests and a few MB
+  of storage. The Lambda calls stay within the free tier.
+- **To pause:** `scripts/deploy_lab_workload.sh <bucket> <region> --pause`. **To remove everything** except the log bucket, delete
+  the stack `s3-sentinel-lab-workload`.
+- **Attack tests:** run them on another bucket while this collects. Everything the trail records in the lab bucket is learned as
+  normal.
+
+### Offline check
+
+`scripts/check_lab_workload.py` runs the same workload code against an in-memory bucket and writes a CloudTrail record for every
+request. The records are simulated: account 111122223333, addresses in 192.0.2.0/24, a temporary folder, never `lab_logs`. It then
+trains a throwaway model on them plus the real logs in `lab_logs/normal`. Results:
+
+| | First cleanup | Final workload, 16 days | Final workload, 21 days |
+|---|---|---|---|
+| Windows / active days / weekdays | 4,605 / 17 / 7 | 4,893 / 17 / 7 | 6,225 / 22 / 7 |
+| False alarms on the last 30% | 13 of 1,382, all from the cleanup's deletes (users' mean 6.0%) | 0 of 1,468 | 0 of 1,869 |
+| Identity check: attacks caught as learned roles / as a new identity | 0.711 / 0.565 | 0.697 / 0.565 | 0.711 / 0.565 |
+| Clock check | pass | pass | pass |
+| Deployable | no | **yes** | **yes** |
+
+**Passing offline is not a promise.** The identity check allows a gap of 0.15 between the two catch rates and passes here at
+0.13-0.15. Real logs differ from the simulation in delivery timing, client details and anything else that touches the bucket, and
+they can tip it either way. The real logs decide. If they fail, the report says which check failed, and the badge stays as it is.
 
 ## Results on the lab logs
 

@@ -1,0 +1,47 @@
+# Every day: copies the lab trail's CloudTrail logs (infra/lab-workload.yaml) into lab_logs/normal, one file per day
+# (scripts/pack_normal_logs.py), commits them and starts "deploy lab model", which retrains the model and updates the site.
+# A push made with GITHUB_TOKEN does not start other workflows, so this one starts it itself.
+# Does nothing until the repository variables LAB_LOG_ROLE_ARN, LAB_LOG_BUCKET and LAB_REGION are set
+# (scripts/deploy_lab_workload.sh prints them). The role can only read the trail's logs, and only from the main branch.
+name: collect lab logs
+on:
+  schedule:
+    - cron: "40 0 * * *"               # 00:40 UTC (06:10 IST): yesterday's logs have all been delivered
+  workflow_dispatch:
+permissions:
+  contents: write                      # commit the logs
+  id-token: write                      # sign in to AWS without a stored key
+  actions: write                       # start deploy-lab-model.yml
+concurrency:
+  group: collect-lab-logs
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: vars.LAB_LOG_ROLE_ARN != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.LAB_LOG_ROLE_ARN }}
+          aws-region: ${{ vars.LAB_REGION }}
+      - name: Download the trail's logs
+        env:
+          BUCKET: ${{ vars.LAB_LOG_BUCKET }}
+        run: aws s3 sync "s3://$BUCKET/AWSLogs/" raw_aws/AWSLogs/ --only-show-errors --exclude "*/CloudTrail-Digest/*"
+      - name: Pack them into lab_logs/normal
+        run: python3 scripts/pack_normal_logs.py raw_aws lab_logs/normal
+      - name: Commit and retrain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add lab_logs/normal
+          if git diff --cached --quiet; then echo "No new logs."; exit 0; fi
+          days=$(git diff --cached --name-only | sed -n 's|lab_logs/normal/\(.*\)\.json\.gz|\1|p' | tr '\n' ' ')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Add the lab trail's logs for $days"
+          git push origin HEAD:main
+          gh workflow run deploy-lab-model.yml --ref main -f logs=lab_logs/attacks
+          { echo "## Lab logs"; echo; echo "Added or updated: $days"; echo; echo "Started **deploy lab model** to retrain."; } >> "$GITHUB_STEP_SUMMARY"

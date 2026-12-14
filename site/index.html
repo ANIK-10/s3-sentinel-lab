@@ -65,7 +65,8 @@
   <h1>S3 Sentinel: lab model</h1>
   <p class="lead">This page runs the trained model in your browser with the ML Scoring Lambda's own code. It turns CloudTrail S3 data
     events into 1-minute windows and scores each one. It lists the alerts the Lambda would publish. Files you choose are read
-    here and never uploaded.</p>
+    here and never uploaded. The normal activity the model learns from is a lab's: scheduled Lambda roles doing ordinary S3 work
+    (<code>lab_workload/</code>), recorded by CloudTrail. It is not a company's real traffic.</p>
 
   <section class="card" aria-labelledby="model-h">
     <h2 id="model-h">Deployed model</h2>

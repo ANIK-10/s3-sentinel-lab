@@ -1,0 +1,250 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  S3 Sentinel lab workload. Three Lambda roles do ordinary S3 work in the lab bucket once a minute (lab_workload/). A trail of
+  its own records the bucket's S3 data events, and GitHub Actions on the main branch of one repository may read those logs
+  (.github/workflows/collect-lab-logs.yml) to train the lab model. Deploy with scripts/deploy_lab_workload.sh, which also
+  uploads the code. Costs a few cents a week: S3 data events, small requests and storage. Delete the stack to stop everything;
+  the log bucket is kept.
+
+Parameters:
+  LabBucket: {Type: String, Description: "Existing lab bucket the workload works in (only under lab-workload/) and the trail records"}
+  GitHubRepo: {Type: String, Default: ANIK-10/s3-sentinel-lab, Description: "owner/name of the repository whose main branch may read the logs"}
+  CreateGitHubOidcProvider: {Type: String, Default: 'true', AllowedValues: ['true', 'false'],
+                             Description: "false if this account already has the token.actions.githubusercontent.com identity provider"}
+  WorkloadState: {Type: String, Default: ENABLED, AllowedValues: [ENABLED, DISABLED], Description: "DISABLED pauses the workload"}
+
+Conditions:
+  CreateOidc: !Equals [!Ref CreateGitHubOidcProvider, 'true']
+
+Resources:
+  # ---- the trail: S3 data events of the lab bucket only, into a private bucket of its own -------------------------------------
+  LogBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "s3-sentinel-lab-trail-${AWS::AccountId}-${AWS::Region}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      OwnershipControls: {Rules: [{ObjectOwnership: BucketOwnerEnforced}]}
+      LifecycleConfiguration: {Rules: [{Id: expire, Status: Enabled, ExpirationInDays: 90}]}
+
+  LogBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref LogBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: TrailAcl
+            Effect: Allow
+            Principal: {Service: cloudtrail.amazonaws.com}
+            Action: s3:GetBucketAcl
+            Resource: !GetAtt LogBucket.Arn
+            Condition: {StringEquals: {"aws:SourceArn": !Sub "arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/s3-sentinel-lab-workload"}}
+          - Sid: TrailWrite
+            Effect: Allow
+            Principal: {Service: cloudtrail.amazonaws.com}
+            Action: s3:PutObject
+            Resource: !Sub "${LogBucket.Arn}/AWSLogs/${AWS::AccountId}/*"
+            Condition: {StringEquals: {"aws:SourceArn": !Sub "arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/s3-sentinel-lab-workload"}}
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt LogBucket.Arn, !Sub "${LogBucket.Arn}/*"]
+            Condition: {Bool: {"aws:SecureTransport": 'false'}}
+
+  Trail:
+    Type: AWS::CloudTrail::Trail
+    DependsOn: LogBucketPolicy
+    Properties:
+      TrailName: s3-sentinel-lab-workload
+      S3BucketName: !Ref LogBucket
+      IsLogging: true
+      IsMultiRegionTrail: false
+      IncludeGlobalServiceEvents: false
+      EnableLogFileValidation: true
+      AdvancedEventSelectors:              # the same selector as scripts/collect_aws.py: object activity in the lab bucket
+        - Name: S3 objects in the lab bucket
+          FieldSelectors:
+            - {Field: eventCategory, Equals: [Data]}
+            - {Field: resources.type, Equals: ["AWS::S3::Object"]}
+            - {Field: resources.ARN, StartsWith: [!Sub "arn:${AWS::Partition}:s3:::${LabBucket}/"]}
+
+  # ---- the workload: one function and one execution role per identity -------------------------------------------------------
+  OrdersRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: s3-sentinel-lab-orders-app
+      AssumeRolePolicyDocument: {Version: '2012-10-17', Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}]}
+      ManagedPolicyArns: [!Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"]
+      Policies:
+        - PolicyName: orders
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - {Effect: Allow, Action: [s3:PutObject, s3:GetObject], Resource: !Sub "arn:${AWS::Partition}:s3:::${LabBucket}/lab-workload/orders/*"}
+              - {Effect: Allow, Action: s3:ListBucket, Resource: !Sub "arn:${AWS::Partition}:s3:::${LabBucket}",
+                 Condition: {StringLike: {"s3:prefix": "lab-workload/orders/*"}}}
+
+  ReportsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: s3-sentinel-lab-reports
+      AssumeRolePolicyDocument: {Version: '2012-10-17', Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}]}
+      ManagedPolicyArns: [!Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"]
+      Policies:
+        - PolicyName: reports              # nothing under lab-workload/restricted/: asking for it there is refused, as planned
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - {Effect: Allow, Action: s3:GetObject, Resource: [!Sub "arn:${AWS::Partition}:s3:::${LabBucket}/lab-workload/orders/*",
+                                                                 !Sub "arn:${AWS::Partition}:s3:::${LabBucket}/lab-workload/reports/*"]}
+              - {Effect: Allow, Action: s3:PutObject, Resource: !Sub "arn:${AWS::Partition}:s3:::${LabBucket}/lab-workload/reports/*"}
+              - {Effect: Allow, Action: s3:ListBucket, Resource: !Sub "arn:${AWS::Partition}:s3:::${LabBucket}",
+                 Condition: {StringLike: {"s3:prefix": ["lab-workload/orders/*", "lab-workload/reports/*"]}}}
+
+  CleanupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: s3-sentinel-lab-nightly-cleanup
+      AssumeRolePolicyDocument: {Version: '2012-10-17', Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}]}
+      ManagedPolicyArns: [!Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"]
+      Policies:
+        - PolicyName: cleanup
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - {Effect: Allow, Action: [s3:ListBucket, s3:ListBucketVersions], Resource: !Sub "arn:${AWS::Partition}:s3:::${LabBucket}"}
+              - {Effect: Allow, Action: [s3:GetObject, s3:DeleteObject],     # no DeleteObjectVersion: it never removes a version
+                 Resource: !Sub "arn:${AWS::Partition}:s3:::${LabBucket}/lab-workload/orders/*"}
+              - {Effect: Allow, Action: s3:PutObject, Resource: !Sub "arn:${AWS::Partition}:s3:::${LabBucket}/lab-workload/archive/*"}
+
+  OrdersLogs: {Type: AWS::Logs::LogGroup, Properties: {LogGroupName: /aws/lambda/s3-sentinel-lab-orders-app, RetentionInDays: 14}}
+  ReportsLogs: {Type: AWS::Logs::LogGroup, Properties: {LogGroupName: /aws/lambda/s3-sentinel-lab-reports, RetentionInDays: 14}}
+  CleanupLogs: {Type: AWS::Logs::LogGroup, Properties: {LogGroupName: /aws/lambda/s3-sentinel-lab-nightly-cleanup, RetentionInDays: 14}}
+
+  # Code: a placeholder until scripts/deploy_lab_workload.sh uploads lab_workload/ (update-function-code).
+  OrdersFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: OrdersLogs
+    Properties:
+      FunctionName: s3-sentinel-lab-orders-app
+      Role: !GetAtt OrdersRole.Arn
+      Runtime: python3.12
+      Handler: lab_workload.handler.main
+      Timeout: 75
+      MemorySize: 128
+      Environment: {Variables: {WORKLOAD_ROLE: orders-app, LAB_BUCKET: !Ref LabBucket}}
+      Code: {ZipFile: "def main(event, context):\n    raise RuntimeError('upload lab_workload/ with scripts/deploy_lab_workload.sh')\n"}
+
+  ReportsFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: ReportsLogs
+    Properties:
+      FunctionName: s3-sentinel-lab-reports
+      Role: !GetAtt ReportsRole.Arn
+      Runtime: python3.12
+      Handler: lab_workload.handler.main
+      Timeout: 75
+      MemorySize: 128
+      Environment: {Variables: {WORKLOAD_ROLE: reports, LAB_BUCKET: !Ref LabBucket}}
+      Code: {ZipFile: "def main(event, context):\n    raise RuntimeError('upload lab_workload/ with scripts/deploy_lab_workload.sh')\n"}
+
+  CleanupFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: CleanupLogs
+    Properties:
+      FunctionName: s3-sentinel-lab-nightly-cleanup
+      Role: !GetAtt CleanupRole.Arn
+      Runtime: python3.12
+      Handler: lab_workload.handler.main
+      Timeout: 75
+      MemorySize: 128
+      Environment: {Variables: {WORKLOAD_ROLE: nightly-cleanup, LAB_BUCKET: !Ref LabBucket}}
+      Code: {ZipFile: "def main(event, context):\n    raise RuntimeError('upload lab_workload/ with scripts/deploy_lab_workload.sh')\n"}
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: scheduler.amazonaws.com}, Action: sts:AssumeRole,
+                     Condition: {StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}}}]
+      Policies:
+        - PolicyName: invoke
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement: [{Effect: Allow, Action: lambda:InvokeFunction,
+                         Resource: [!GetAtt OrdersFunction.Arn, !GetAtt ReportsFunction.Arn, !GetAtt CleanupFunction.Arn]}]
+
+  OrdersSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: s3-sentinel-lab-orders-app
+      ScheduleExpression: rate(1 minute)
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      State: !Ref WorkloadState
+      Target: {Arn: !GetAtt OrdersFunction.Arn, RoleArn: !GetAtt SchedulerRole.Arn,
+               RetryPolicy: {MaximumRetryAttempts: 0, MaximumEventAgeInSeconds: 60}}
+
+  ReportsSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: s3-sentinel-lab-reports
+      ScheduleExpression: rate(1 minute)
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      State: !Ref WorkloadState
+      Target: {Arn: !GetAtt ReportsFunction.Arn, RoleArn: !GetAtt SchedulerRole.Arn,
+               RetryPolicy: {MaximumRetryAttempts: 0, MaximumEventAgeInSeconds: 60}}
+
+  CleanupSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: s3-sentinel-lab-nightly-cleanup
+      ScheduleExpression: rate(1 minute)
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      State: !Ref WorkloadState
+      Target: {Arn: !GetAtt CleanupFunction.Arn, RoleArn: !GetAtt SchedulerRole.Arn,
+               RetryPolicy: {MaximumRetryAttempts: 0, MaximumEventAgeInSeconds: 60}}
+
+  # ---- read access for GitHub Actions: main branch of GitHubRepo only, read-only, the trail's logs only -------------------
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateOidc
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+      ThumbprintList: [6938fd4d98bab03faadb97b34396831e3780aea1, 1c58a3a8518e8759bf075b76b750d4f2df264fcd]
+
+  LogReaderRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: s3-sentinel-lab-log-reader
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If [CreateOidc, !Ref GitHubOidcProvider,
+                              !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"]
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": !Sub "repo:${GitHubRepo}:ref:refs/heads/main"
+      Policies:
+        - PolicyName: read-trail-logs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - {Effect: Allow, Action: s3:ListBucket, Resource: !GetAtt LogBucket.Arn}
+              - {Effect: Allow, Action: s3:GetObject, Resource: !Sub "${LogBucket.Arn}/AWSLogs/*"}
+
+Outputs:
+  LogBucketName: {Value: !Ref LogBucket, Description: "GitHub variable LAB_LOG_BUCKET"}
+  LogReaderRoleArn: {Value: !GetAtt LogReaderRole.Arn, Description: "GitHub variable LAB_LOG_ROLE_ARN"}
+  Region: {Value: !Ref "AWS::Region", Description: "GitHub variable LAB_REGION"}
